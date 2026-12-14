@@ -989,6 +989,8 @@ pg_dump scm > scm.sql
 
 형태의 별도 Database Backup이 필요하다.
 
+PostgreSQL Database의 상세한 백업 및 복원 절차는 [POSTGRESQL_BACKUP.md](POSTGRESQL_BACKUP.md)를 참고한다.
+
 따라서 실질적인 Disaster Recovery 관점에서는 둘 다 보관하는 것을 권장한다.
 
 ```text
