@@ -1074,7 +1074,9 @@ Script:
 
 CM_HOST="cm01.example.com"
 CM_PORT="7183"
-CM_USER="admin"
+
+# CM_USER, CM_PASSWORD를 읽는다. (README.md 30번 참고)
+source /root/.cm-credentials || exit 1
 
 API_VERSION=$(curl -ks \
     -u "${CM_USER}:${CM_PASSWORD}" \
