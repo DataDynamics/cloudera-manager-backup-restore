@@ -36,6 +36,7 @@
 - [32. 특히 주의할 사항](#32-특히-주의할-사항)
 - [33. 최종 명령어 요약](#33-최종-명령어-요약)
 - [34. 핵심 정리](#34-핵심-정리)
+- [35. scripts 디렉터리 사용법](#35-scripts-디렉터리-사용법)
 
 ---
 
@@ -494,6 +495,30 @@ CM_PASSWORD="password"
 API_VERSION="v49"
 
 BACKUP_DIR="/backup/cloudera-manager"
+
+usage() {
+    cat <<USAGE
+Cloudera Manager Configuration을 API로 백업한다. (간단한 예제)
+
+사용법:
+  $(basename "$0") backup    백업을 실행한다.
+  $(basename "$0") --help    도움말을 출력한다.
+
+현재 설정 (스크립트 상단의 변수에서 변경):
+  Cloudera Manager : https://${CM_HOST}:${CM_PORT} (API ${API_VERSION})
+  백업 경로        : ${BACKUP_DIR}
+
+인증 정보: 스크립트의 CM_USER, CM_PASSWORD
+USAGE
+}
+
+case "${1:-}" in
+    backup) ;;
+    -h|--help) usage; exit 0 ;;
+    "") usage >&2; exit 1 ;;
+    *) echo "ERROR: Unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
+
 DATE=$(date '+%Y%m%d-%H%M%S')
 
 BACKUP_FILE="${BACKUP_DIR}/cm-deployment-${DATE}.json"
@@ -1064,7 +1089,7 @@ crontab -e
 ```
 
 ```cron
-0 2 * * * /opt/scripts/cm-config-backup.sh >> /var/log/cm-config-backup.log 2>&1
+0 2 * * * /opt/scripts/cm-config-backup.sh backup >> /var/log/cm-config-backup.log 2>&1
 ```
 
 Script:
@@ -1074,6 +1099,30 @@ Script:
 
 CM_HOST="cm01.example.com"
 CM_PORT="7183"
+BACKUP_ROOT="/backup/cloudera/configuration"
+
+usage() {
+    cat <<USAGE
+Cloudera Manager Configuration을 API로 백업한다.
+
+사용법:
+  $(basename "$0") backup    백업을 실행한다.
+  $(basename "$0") --help    도움말을 출력한다.
+
+현재 설정 (스크립트 상단의 변수에서 변경):
+  Cloudera Manager : https://${CM_HOST}:${CM_PORT}
+  백업 경로        : ${BACKUP_ROOT}/YYYYMMDD
+
+인증 정보: /root/.cm-credentials (CM_USER, CM_PASSWORD)
+USAGE
+}
+
+case "${1:-}" in
+    backup) ;;
+    -h|--help) usage; exit 0 ;;
+    "") usage >&2; exit 1 ;;
+    *) echo "ERROR: Unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
 
 # CM_USER, CM_PASSWORD를 읽는다. (README.md 30번 참고)
 source /root/.cm-credentials || exit 1
@@ -1082,7 +1131,6 @@ API_VERSION=$(curl -ks \
     -u "${CM_USER}:${CM_PASSWORD}" \
     "https://${CM_HOST}:${CM_PORT}/api/version")
 
-BACKUP_ROOT="/backup/cloudera/configuration"
 DATE=$(date '+%Y%m%d')
 TIME=$(date '+%H%M%S')
 
@@ -1368,3 +1416,74 @@ PUT /api/vXX/cm/deployment?deleteCurrentDeployment=true
 ```
 
 이렇게 구성해야 실제 장애 또는 Cloudera Manager 재구축 상황에서 복구 가능성이 높아진다.
+
+---
+
+## 35. scripts 디렉터리 사용법
+
+이 문서와 [POSTGRESQL_BACKUP.md](POSTGRESQL_BACKUP.md)의 백업 스크립트는 `scripts` 디렉터리에 파일로 제공된다.
+
+| 파일 | 용도 | 인증 정보 | 기본 백업 경로 |
+|---|---|---|---|
+| `cm-config-backup.sh` | API Configuration 백업 (운영, Cron용) | `/root/.cm-credentials` | `/backup/cloudera/configuration/YYYYMMDD/` |
+| `cm-config-backup-simple.sh` | API Configuration 백업 (간단한 예제) | 스크립트 내부 변수 | `/backup/cloudera-manager/` |
+| `cm-db-backup.sh` | PostgreSQL Database 백업 | `~/.pgpass` | `/backup/cloudera/database/` |
+
+### 35.1 필요한 프로그램
+
+- API 백업: `curl`, `jq`
+- Database 백업: `pg_dump`, `pg_restore` (Major Version이 PostgreSQL Server와 같거나 높아야 한다)
+
+### 35.2 설치
+
+`cm-config-backup.sh`는 `/root/.cm-credentials`를 읽으므로 root로 실행한다.
+
+```bash
+sudo install -d -m 755 /opt/scripts
+sudo install -m 700 scripts/cm-config-backup.sh scripts/cm-db-backup.sh /opt/scripts/
+```
+
+### 35.3 설정 변경
+
+설치한 스크립트 상단의 변수를 실제 환경에 맞게 수정한다.
+
+| 스크립트 | 변수 |
+|---|---|
+| `cm-config-backup.sh` | `CM_HOST`, `CM_PORT`, `BACKUP_ROOT` |
+| `cm-config-backup-simple.sh` | `CM_HOST`, `CM_PORT`, `CM_USER`, `CM_PASSWORD`, `API_VERSION`, `BACKUP_DIR` |
+| `cm-db-backup.sh` | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `BACKUP_DIR`, `RETENTION_DAYS` |
+
+API 백업 스크립트는 HTTPS를 사용한다. HTTP 환경에서는 URL의 `https`를 `http`로, `CM_PORT`를 `7180`으로 변경한다.
+
+### 35.4 인증 정보 준비
+
+- `cm-config-backup.sh`: [30. 실운영 권장 개선](#30-실운영-권장-개선)과 같이 `/root/.cm-credentials`를 만든다. 이 파일은 Shell로 읽으므로 Password에 특수 문자가 있으면 작은따옴표로 감싼다.
+- `cm-db-backup.sh`: [POSTGRESQL_BACKUP.md](POSTGRESQL_BACKUP.md)의 3.2와 같이 스크립트를 실행할 사용자의 `~/.pgpass`를 만든다.
+
+두 파일 모두 권한을 `600`으로 설정한다.
+
+### 35.5 실행
+
+```bash
+sudo -i /opt/scripts/cm-config-backup.sh backup
+sudo -i /opt/scripts/cm-db-backup.sh backup
+```
+
+인자 없이 실행하면 백업하지 않고 도움말과 현재 설정을 출력한 후 종료 코드 1로 끝난다. 따라서 Cron에 등록할 때도 `backup`을 반드시 지정한다. `--help`로도 도움말을 볼 수 있다.
+
+성공하면 생성된 백업 파일의 경로가 출력되고, 실패하면 0이 아닌 값으로 종료된다. `cm-config-backup.sh`가 출력하는 `REDACTED count`가 0이 아니면 Restore 전에 해당 값을 수정해야 한다.
+
+### 35.6 Cron 등록
+
+root의 Crontab에 등록한다. API 백업은 매일 02:00, Database 백업은 매주 일요일 02:00에 실행하는 예이다.
+
+```cron
+0 2 * * * /opt/scripts/cm-config-backup.sh backup >> /var/log/cm-config-backup.log 2>&1
+0 2 * * 0 /opt/scripts/cm-db-backup.sh backup >> /var/log/cm-db-backup.log 2>&1
+```
+
+### 35.7 주의 사항
+
+- `cm-config-backup-simple.sh`에 실제 Password를 입력한 상태로 Git에 커밋하지 않는다.
+- `cm-config-backup.sh`는 `curl -k`를 사용하므로 인증서를 검증하지 않는다. 운영 환경에서는 두 `curl` 명령의 `-k`를 제거하고 `--cacert <CA 파일>`을 사용하는 것이 안전하다.
+- `cm-db-backup.sh`는 `RETENTION_DAYS`(기본 30일)가 지난 백업을 삭제한다. API 백업 스크립트는 오래된 파일을 삭제하지 않으므로 별도로 정리한다.
