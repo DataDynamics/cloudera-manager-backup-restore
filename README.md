@@ -1,5 +1,44 @@
 # Cloudera Manager Configuration Backup & Restore
 
+## 목차
+
+- [1. 개요](#1-개요)
+- [2. 요구 권한](#2-요구-권한)
+- [3. Backup / Restore 전체 흐름](#3-backup--restore-전체-흐름)
+- [4. 중요한 사항: Sensitive Configuration Redaction](#4-중요한-사항-sensitive-configuration-redaction)
+- [5. Redaction 비활성화](#5-redaction-비활성화)
+- [6. Cloudera Manager Configuration Backup](#6-cloudera-manager-configuration-backup)
+- [7. API Version 확인](#7-api-version-확인)
+- [8. HTTP 환경 Backup](#8-http-환경-backup)
+- [9. HTTPS 환경 Backup](#9-https-환경-backup)
+- [10. Backup 파일 확인](#10-backup-파일-확인)
+- [11. REDACTED 항목 확인](#11-redacted-항목-확인)
+- [12. Backup 파일 보안](#12-backup-파일-보안)
+- [13. Backup 파일 Version 관리](#13-backup-파일-version-관리)
+- [14. Backup Script 예제](#14-backup-script-예제)
+- [15. Cloudera Manager Configuration Restore](#15-cloudera-manager-configuration-restore)
+- [16. Restore 전 반드시 확인할 사항](#16-restore-전-반드시-확인할-사항)
+- [17. REDACTED 값 수정](#17-redacted-값-수정)
+- [18. Restore 전 Cluster Service 중지](#18-restore-전-cluster-service-중지)
+- [19. HTTP 환경 Restore](#19-http-환경-restore)
+- [20. HTTPS 환경 Restore](#20-https-환경-restore)
+- [21. `deleteCurrentDeployment=true` 의미](#21-deletecurrentdeploymenttrue-의미)
+- [22. Restore 이후 확인](#22-restore-이후-확인)
+- [23. Restore 후 서비스 기동](#23-restore-후-서비스-기동)
+- [24. Restore 검증](#24-restore-검증)
+- [25. Backup/Restore 권장 운영 절차](#25-backuprestore-권장-운영-절차)
+- [26. Restore 전에 현재 상태 추가 Backup](#26-restore-전에-현재-상태-추가-backup)
+- [27. Configuration Backup과 Database Backup의 차이](#27-configuration-backup과-database-backup의-차이)
+- [28. 권장 Backup 구성](#28-권장-backup-구성)
+- [29. 자동 Backup Cron 예제](#29-자동-backup-cron-예제)
+- [30. 실운영 권장 개선](#30-실운영-권장-개선)
+- [31. 백업 주기 권장](#31-백업-주기-권장)
+- [32. 특히 주의할 사항](#32-특히-주의할-사항)
+- [33. 최종 명령어 요약](#33-최종-명령어-요약)
+- [34. 핵심 정리](#34-핵심-정리)
+
+---
+
 ## 1. 개요
 
 Cloudera Manager는 REST API를 이용하여 현재 Cloudera Manager가 관리하고 있는 Deployment Configuration을 JSON 형식으로 Export하고, 필요할 경우 해당 JSON을 다시 Import하여 구성을 복원할 수 있다.
@@ -34,7 +73,7 @@ Backup은 `GET /cm/deployment`, Restore는 `PUT /cm/deployment` API를 사용한
 
 ---
 
-# 2. 요구 권한
+## 2. 요구 권한
 
 Configuration Export / Import를 수행하려면 기본적으로 다음 권한이 필요하다.
 
@@ -52,7 +91,7 @@ Cloudera Manager가 Data Hub Cluster를 관리하는 환경에서는 해당 기�
 
 ---
 
-# 3. Backup / Restore 전체 흐름
+## 3. Backup / Restore 전체 흐름
 
 전체 절차는 다음과 같다.
 
@@ -98,7 +137,7 @@ Cloudera Manager가 Data Hub Cluster를 관리하는 환경에서는 해당 기�
 
 ---
 
-# 4. 중요한 사항: Sensitive Configuration Redaction
+## 4. 중요한 사항: Sensitive Configuration Redaction
 
 Cloudera Manager는 기본적으로 Export되는 Configuration의 민감 정보(Sensitive Information)를 보호하기 위해 값을 **redaction**할 수 있다.
 
@@ -133,7 +172,7 @@ Restore 전에 실제 Password / Credential 값으로 변경한다.
 
 ---
 
-# 5. Redaction 비활성화
+## 5. Redaction 비활성화
 
 Restore가 가능한 완전한 Configuration Backup을 생성하려면 Cloudera Manager Server JVM Option에 다음 값을 설정할 수 있다.
 
@@ -194,9 +233,9 @@ Encrypted Object Storage
 
 ---
 
-# 6. Cloudera Manager Configuration Backup
+## 6. Cloudera Manager Configuration Backup
 
-## 6.1 API 확인
+### 6.1 API 확인
 
 Backup에 사용되는 API는 다음과 같다.
 
@@ -222,7 +261,7 @@ settings
 
 ---
 
-# 7. API Version 확인
+## 7. API Version 확인
 
 Cloudera Manager 버전에 따라 API Version이 달라질 수 있으므로 운영 환경에서는 먼저 API Version을 확인하는 것이 좋다.
 
@@ -249,7 +288,7 @@ Cloudera 문서의 예제에 표시되는 API Version은 제품 릴리스에 따
 
 ---
 
-# 8. HTTP 환경 Backup
+## 8. HTTP 환경 Backup
 
 Cloudera Manager가 일반 HTTP를 사용하는 경우 기본적으로 다음과 같이 수행한다.
 
@@ -277,7 +316,7 @@ curl -u admin:password \
 
 ---
 
-# 9. HTTPS 환경 Backup
+## 9. HTTPS 환경 Backup
 
 Cloudera Manager TLS가 설정되어 있는 환경에서는 HTTPS URL을 사용한다.
 
@@ -318,7 +357,7 @@ curl --cacert /etc/pki/ca-trust/source/anchors/company-ca.pem \
 
 ---
 
-# 10. Backup 파일 확인
+## 10. Backup 파일 확인
 
 Export 후 파일 크기를 확인한다.
 
@@ -342,7 +381,7 @@ jq '.' cm-deployment.json | less
 
 ---
 
-# 11. REDACTED 항목 확인
+## 11. REDACTED 항목 확인
 
 Restore 목적으로 사용할 경우 반드시 REDACTED 항목이 존재하는지 확인한다.
 
@@ -380,7 +419,7 @@ grep -o 'REDACTED' cm-deployment.json | wc -l
 
 ---
 
-# 12. Backup 파일 보안
+## 12. Backup 파일 보안
 
 Redaction을 Disable한 Deployment JSON은 사실상 Credential Backup의 성격도 갖기 때문에 파일 권한을 제한한다.
 
@@ -411,7 +450,7 @@ shred -u cm-deployment.json
 
 ---
 
-# 13. Backup 파일 Version 관리
+## 13. Backup 파일 Version 관리
 
 Configuration 변경 전마다 다음과 같이 백업하는 방식이 유용하다.
 
@@ -440,7 +479,7 @@ cm-deployment-20261002-090000.json
 
 ---
 
-# 14. Backup Script 예제
+## 14. Backup Script 예제
 
 운영에서 사용할 수 있는 간단한 예제이다.
 
@@ -497,7 +536,7 @@ Secret management system
 
 ---
 
-# 15. Cloudera Manager Configuration Restore
+## 15. Cloudera Manager Configuration Restore
 
 Restore는 Backup JSON을 Cloudera Manager Deployment API로 PUT하여 수행한다.
 
@@ -523,7 +562,7 @@ PUT /api/v49/cm/deployment?deleteCurrentDeployment=true
 
 ---
 
-# 16. Restore 전 반드시 확인할 사항
+## 16. Restore 전 반드시 확인할 사항
 
 Restore 전에 최소 다음 사항을 확인하는 것을 권장한다.
 
@@ -544,7 +583,7 @@ Restore 전에 최소 다음 사항을 확인하는 것을 권장한다.
 
 ---
 
-# 17. REDACTED 값 수정
+## 17. REDACTED 값 수정
 
 Backup 파일에 다음과 같은 값이 있다면:
 
@@ -574,7 +613,7 @@ grep -n REDACTED cm-deployment.json
 
 ---
 
-# 18. Restore 전 Cluster Service 중지
+## 18. Restore 전 Cluster Service 중지
 
 Cloudera 공식 절차에서는 Restore 전에 Cluster에서 실행 중인 Service를 중지하도록 안내한다.
 
@@ -605,7 +644,7 @@ Cluster를 미리 중지하지 않은 상태에서 Deployment Restore API를 호
 
 ---
 
-# 19. HTTP 환경 Restore
+## 19. HTTP 환경 Restore
 
 Backup 파일:
 
@@ -637,7 +676,7 @@ curl -X PUT \
 
 ---
 
-# 20. HTTPS 환경 Restore
+## 20. HTTPS 환경 Restore
 
 AutoTLS 또는 HTTPS 환경에서는 다음과 같이 수행한다.
 
@@ -662,7 +701,7 @@ curl \
 
 ---
 
-# 21. `deleteCurrentDeployment=true` 의미
+## 21. `deleteCurrentDeployment=true` 의미
 
 Restore에서 가장 중요한 Option 중 하나이다.
 
@@ -707,11 +746,11 @@ Restored Deployment
 
 ---
 
-# 22. Restore 이후 확인
+## 22. Restore 이후 확인
 
 Restore API 수행 후 바로 Cluster를 시작하기보다는 Configuration과 상태를 먼저 확인하는 것을 권장한다.
 
-## 22.1 Cloudera Manager UI
+### 22.1 Cloudera Manager UI
 
 확인:
 
@@ -727,7 +766,7 @@ Security
 
 ---
 
-## 22.2 Host 확인
+### 22.2 Host 확인
 
 ```bash
 curl -u admin:password \
@@ -736,7 +775,7 @@ curl -u admin:password \
 
 ---
 
-## 22.3 Cluster 확인
+### 22.3 Cluster 확인
 
 ```bash
 curl -u admin:password \
@@ -745,7 +784,7 @@ curl -u admin:password \
 
 ---
 
-## 22.4 Service 확인
+### 22.4 Service 확인
 
 예:
 
@@ -756,7 +795,7 @@ curl -u admin:password \
 
 ---
 
-# 23. Restore 후 서비스 기동
+## 23. Restore 후 서비스 기동
 
 Configuration 및 Host/Role 상태에 문제가 없는 것을 확인한 후 서비스를 시작한다.
 
@@ -791,11 +830,11 @@ Knox
 
 ---
 
-# 24. Restore 검증
+## 24. Restore 검증
 
 복원 후 다음 항목을 확인하는 것을 권장한다.
 
-## Cloudera Manager
+### Cloudera Manager
 
 ```text
 Cluster Health
@@ -806,7 +845,7 @@ Configuration Staleness
 Restart Required
 ```
 
-## HDFS
+### HDFS
 
 ```bash
 hdfs dfsadmin -report
@@ -816,13 +855,13 @@ hdfs dfsadmin -report
 hdfs haadmin -getAllServiceState
 ```
 
-## YARN
+### YARN
 
 ```bash
 yarn node -list
 ```
 
-## Hive
+### Hive
 
 ```bash
 beeline
@@ -830,7 +869,7 @@ beeline
 
 접속 및 Query 확인.
 
-## Impala
+### Impala
 
 ```bash
 impala-shell
@@ -838,23 +877,23 @@ impala-shell
 
 Query 수행 확인.
 
-## Kudu
+### Kudu
 
 ```bash
 kudu cluster ksck <master-list>
 ```
 
-## Kafka
+### Kafka
 
 Topic 조회 또는 Producer/Consumer Test를 수행한다.
 
 ---
 
-# 25. Backup/Restore 권장 운영 절차
+## 25. Backup/Restore 권장 운영 절차
 
 Production에서는 다음 절차를 권장한다.
 
-## Backup
+### Backup
 
 ```text
 1. Cloudera Manager API Version 확인
@@ -872,7 +911,7 @@ Production에서는 다음 절차를 권장한다.
 7. Backup Repository 저장
 ```
 
-## Restore
+### Restore
 
 ```text
 1. Maintenance Window 확보
@@ -898,7 +937,7 @@ Production에서는 다음 절차를 권장한다.
 
 ---
 
-# 26. Restore 전에 현재 상태 추가 Backup
+## 26. Restore 전에 현재 상태 추가 Backup
 
 기존 환경에 Restore하기 직전에 반드시 현재 Deployment를 한 번 더 Export하는 것을 권장한다.
 
@@ -926,7 +965,7 @@ Restore Target
 
 ---
 
-# 27. Configuration Backup과 Database Backup의 차이
+## 27. Configuration Backup과 Database Backup의 차이
 
 Cloudera Manager 운영에서 중요한 부분이다.
 
@@ -980,7 +1019,7 @@ Cloudera Manager DR Backup
 
 ---
 
-# 28. 권장 Backup 구성
+## 28. 권장 Backup 구성
 
 운영 환경에서는 다음과 같은 구조를 권장한다.
 
@@ -1014,7 +1053,7 @@ Cloudera Manager DR Backup
 
 ---
 
-# 29. 자동 Backup Cron 예제
+## 29. 자동 Backup Cron 예제
 
 예를 들어 매일 새벽 02:00에 Backup한다면:
 
@@ -1072,7 +1111,7 @@ echo "REDACTED count: ${REDACTED_COUNT}"
 
 ---
 
-# 30. 실운영 권장 개선
+## 30. 실운영 권장 개선
 
 Script에 Password를 직접 기록하지 않고 다음과 같이 별도로 관리하는 것이 좋다.
 
@@ -1103,7 +1142,7 @@ source /root/.cm-credentials
 
 ---
 
-# 31. 백업 주기 권장
+## 31. 백업 주기 권장
 
 Configuration 변경 빈도에 따라 다음 정도가 현실적이다.
 
@@ -1131,9 +1170,9 @@ Change-triggered Backup
 
 ---
 
-# 32. 특히 주의할 사항
+## 32. 특히 주의할 사항
 
-## 32.1 API Version
+### 32.1 API Version
 
 Cloudera 문서의 예제에서는 제품 버전에 대응되는 특정 API Version을 사용하지만 실제 환경에서는:
 
@@ -1150,7 +1189,7 @@ https://cm.example.com:7183/api/version
 
 ---
 
-## 32.2 Redaction
+### 32.2 Redaction
 
 다음 값이 있으면:
 
@@ -1166,7 +1205,7 @@ grep -R REDACTED cm-deployment.json
 
 ---
 
-## 32.3 Password 포함 Backup
+### 32.3 Password 포함 Backup
 
 다음을 설정한 경우:
 
@@ -1178,7 +1217,7 @@ grep -R REDACTED cm-deployment.json
 
 ---
 
-## 32.4 Cluster Stop
+### 32.4 Cluster Stop
 
 Restore 전 Cluster Service를 명시적으로 Stop하는 것을 권장한다.
 
@@ -1186,7 +1225,7 @@ Restore 전 Cluster Service를 명시적으로 Stop하는 것을 권장한다.
 
 ---
 
-## 32.5 `deleteCurrentDeployment=true`
+### 32.5 `deleteCurrentDeployment=true`
 
 매우 주의해서 사용해야 한다.
 
@@ -1200,9 +1239,9 @@ deleteCurrentDeployment=true
 
 ---
 
-# 33. 최종 명령어 요약
+## 33. 최종 명령어 요약
 
-## API Version 확인
+### API Version 확인
 
 ```bash
 curl -u admin:password \
@@ -1211,7 +1250,7 @@ https://cm01.example.com:7183/api/version
 
 ---
 
-## Backup
+### Backup
 
 ```bash
 curl -u admin:password \
@@ -1221,7 +1260,7 @@ curl -u admin:password \
 
 ---
 
-## JSON 검증
+### JSON 검증
 
 ```bash
 jq empty cm-deployment.json
@@ -1229,7 +1268,7 @@ jq empty cm-deployment.json
 
 ---
 
-## Redaction 확인
+### Redaction 확인
 
 ```bash
 grep -n REDACTED cm-deployment.json
@@ -1237,7 +1276,7 @@ grep -n REDACTED cm-deployment.json
 
 ---
 
-## Restore 전 Cluster Stop
+### Restore 전 Cluster Stop
 
 ```text
 Cloudera Manager
@@ -1248,7 +1287,7 @@ Cloudera Manager
 
 ---
 
-## Restore
+### Restore
 
 ```bash
 curl \
@@ -1260,7 +1299,7 @@ curl \
 
 ---
 
-# 34. 핵심 정리
+## 34. 핵심 정리
 
 Cloudera Manager Configuration Backup / Restore의 핵심은 다음 두 API이다.
 
